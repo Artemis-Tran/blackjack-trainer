@@ -72,12 +72,13 @@ export function RulesDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="rules-title"
+        aria-describedby="rules-description"
       >
         <header>
           <p className="eyebrow">Practice configuration</p>
           <h2 id="rules-title">Table Rules</h2>
         </header>
-        <p className="fixed-rules">
+        <p className="fixed-rules" id="rules-description">
           Fixed: six decks, 3:2 blackjack, dealer peek, double on any initial
           two cards, up to four split hands, and one card on split aces.
         </p>

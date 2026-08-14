@@ -78,6 +78,12 @@ test('stages Table Rules and removes unavailable actions', async ({ page }) => {
 test('normalizes unknown routes and preserves browser history', async ({
   page,
 }) => {
+  await page.goto('/blackjack-trainer/');
+  await expect(
+    page.getByRole('heading', { name: 'Scenario Practice' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#\/practice\/scenario$/);
+
   await page.goto('/blackjack-trainer/#/not-a-route');
   await expect(
     page.getByRole('heading', { name: 'Scenario Practice' }),
@@ -139,6 +145,14 @@ test('honors cancellation and confirmation for both clear operations', async ({
 test('persists reduced motion and recovers from malformed storage', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const systemTransitionSeconds = await page
+    .getByRole('button', { name: /^Hit\b/ })
+    .evaluate((button) =>
+      Number.parseFloat(getComputedStyle(button).transitionDuration),
+    );
+  expect(systemTransitionSeconds).toBeLessThanOrEqual(0.001);
+
   const reduceMotion = page.getByRole('checkbox', { name: 'Reduce motion' });
   await reduceMotion.check();
   await page.reload();
@@ -151,6 +165,42 @@ test('persists reduced motion and recovers from malformed storage', async ({
   await expect(page.getByRole('alert')).toContainText(
     'Saved progress could not be read',
   );
+  const warningResults = await new AxeBuilder({ page }).analyze();
+  expect(
+    warningResults.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
+});
+
+test('continues practice when storage is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new Error('blocked');
+    };
+    Storage.prototype.setItem = () => {
+      throw new Error('blocked');
+    };
+  });
+  await page.reload();
+
+  await expect(page.getByRole('alert')).toContainText('cannot be saved');
+  await page.getByRole('button', { name: /^Hit\b/ }).click();
+  await expect(page.getByRole('status')).toContainText(/Correct|Correction/);
+});
+
+test('continues practice when a storage write fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('quota');
+    };
+  });
+  await page.reload();
+
+  await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
+  await expect(page.getByRole('alert')).toContainText('cannot be saved');
+  await page.getByRole('button', { name: /^Hit\b/ }).click();
+  await expect(page.getByRole('status')).toContainText(/Correct|Correction/);
 });
 
 test('has no serious or critical automated accessibility violations', async ({
@@ -176,10 +226,21 @@ test('has no serious or critical automated accessibility violations', async ({
   await page
     .getByRole('button', { name: 'Hard 16 against dealer 10, unanswered' })
     .click();
-  await page.getByRole('button', { name: /^Hit\b/ }).click();
-  const gradedChartResults = await new AxeBuilder({ page }).analyze();
+  await page.getByRole('button', { name: /^Surrender\b/ }).click();
+  const correctChartResults = await new AxeBuilder({ page }).analyze();
   expect(
-    gradedChartResults.violations.filter((violation) =>
+    correctChartResults.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
+
+  await page
+    .getByRole('button', { name: 'Hard 16 against dealer 10, correct' })
+    .click();
+  await page.getByRole('button', { name: /^Hit\b/ }).click();
+  const incorrectChartResults = await new AxeBuilder({ page }).analyze();
+  expect(
+    incorrectChartResults.violations.filter((violation) =>
       ['serious', 'critical'].includes(violation.impact ?? ''),
     ),
   ).toEqual([]);
