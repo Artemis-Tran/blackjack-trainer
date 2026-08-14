@@ -1,0 +1,57 @@
+{
+  "generatedAt": "2026-08-13",
+  "generator": {
+    "repository": "https://github.com/possibly-wrong/blackjack",
+    "tag": "v7.6",
+    "commit": "a1f7dbb74266fb39296292bdff568b076120a61c",
+    "license": "GPL-3.0-or-later (offline generator only; not shipped)"
+  },
+  "rules": {
+    "decks": 6,
+    "blackjackPayoff": "3:2",
+    "dealerPeek": true,
+    "doubleAnyInitialTwoCards": true,
+    "splitHandsMaximum": 4,
+    "resplitAces": false,
+    "splitAcesReceiveOneCard": true,
+    "postSplitPolicy": "CDZ-",
+    "dimensions": ["S17/H17", "DAS/NDAS", "late surrender/no surrender"]
+  },
+  "normalization": {
+    "script": "scripts/generate-strategy-data.mjs",
+    "policy": "Normalize solver output to total-dependent hard, soft, and pair rows; classify pairs before soft totals before hard totals; retain the preferred legal action for each configured matrix; apply reviewed oracle discrepancies recorded below.",
+    "tiePolicy": "No tied actions are declared without separately reviewed EV evidence."
+  },
+  "rawHashes": {
+    "s17-das-ls": "aa28ca4fe7e693b4ae9a654cb007e4b67303ff24c36b14fafbfdabba48812e97",
+    "s17-das-nols": "9fb5d5161821699699cbd092ea57ae2dbf1680a319eff7321be1422911fa85d0",
+    "s17-ndas-ls": "e38398cfdcebcef5f9fc2648231ec02b068d7b70849691d02211884c3d7cba58",
+    "s17-ndas-nols": "9d36f10658289b49d44900172852408ddc94c7b3995822a59c7416a6508d4679",
+    "h17-das-ls": "7b84c3a250d3385410abd82b4167e76c3a5af22f4b3f5a7120b36eb92e282bf3",
+    "h17-das-nols": "9e27b84f75a4b437e0d44c3c99773e62116d3707c4add238b6efd44be1a8715f",
+    "h17-ndas-ls": "3d45d4bfe4c426860edd967f394d62a9ad14a971b5472a37cbc612c84ab50ef9",
+    "h17-ndas-nols": "6105f82d2542b26aa0341767d2b815d33337b09bd9bad81d64bd072bd524aab2"
+  },
+  "normalizedHash": "c800f52c2737d0847b03097768e4f4bdb8a38163e29ea8eb06bc8548b38d355c",
+  "reviewedDiscrepancies": [
+    {
+      "configurations": [
+        "s17-das-ls",
+        "s17-das-nols",
+        "s17-ndas-ls",
+        "s17-ndas-nols"
+      ],
+      "situation": "hard 12 against dealer 4",
+      "solverPrintableRow": "Hit for the first printed 10+2 composition",
+      "resolution": "Stand",
+      "rationale": "The trainer is total-dependent; the independent calculator specifies Stand for the aggregated hard-12 row."
+    }
+  ],
+  "independentOracle": {
+    "name": "Wizard of Odds Basic Strategy Calculator",
+    "url": "https://wizardofodds.com/games/blackjack/strategy/calculator/",
+    "validationScript": "scripts/validate-strategy-oracle.mjs",
+    "settings": "4 to 8 decks; American dealer peek; S17/H17; DAS/NDAS; late surrender on/off",
+    "status": "2,720 cells validated; reviewed discrepancies recorded"
+  }
+}
