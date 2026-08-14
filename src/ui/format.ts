@@ -9,11 +9,11 @@ export const actionDetails: Record<
   PlayerAction,
   { label: string; shortcut: string }
 > = {
-  hit: { label: 'Hit', shortcut: 'H' },
-  stand: { label: 'Stand', shortcut: 'S' },
-  double: { label: 'Double', shortcut: 'D' },
-  split: { label: 'Split', shortcut: 'P' },
-  surrender: { label: 'Surrender', shortcut: 'R' },
+  hit: { label: 'Hit', shortcut: '1' },
+  stand: { label: 'Stand', shortcut: '2' },
+  double: { label: 'Double', shortcut: '3' },
+  split: { label: 'Split', shortcut: '4' },
+  surrender: { label: 'Surrender', shortcut: '5' },
 };
 
 export const rulesSummary = (rules: TableRules): string =>

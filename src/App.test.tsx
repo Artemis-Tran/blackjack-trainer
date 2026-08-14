@@ -68,12 +68,12 @@ describe('Blackjack Trainer', () => {
     ).toBeInTheDocument();
   });
 
-  it('supports mnemonic action selection and Enter continuation', async () => {
+  it('supports numeric action selection and Enter continuation', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await screen.findByRole('heading', { name: 'Scenario Practice' });
-    await user.keyboard('h');
+    await user.keyboard('1');
     expect(screen.getByRole('status')).toHaveTextContent(/Correct|Correction/);
 
     await user.keyboard('{Enter}');
