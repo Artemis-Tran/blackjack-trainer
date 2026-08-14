@@ -36,6 +36,18 @@ function resolveOracleCode(code, das, surrender) {
   return code.toLowerCase();
 }
 
+function firstAction(cell) {
+  const action = cell?.[0]?.[0];
+  const actionCodes = {
+    hit: 'h',
+    stand: 's',
+    double: 'd',
+    split: 'p',
+    surrender: 'r',
+  };
+  return actionCodes[action];
+}
+
 const rows = [
   ...Array.from({ length: 16 }, (_, index) => ({
     section: 'hard',
@@ -62,8 +74,9 @@ for (const dealer of ['s17', 'h17']) {
       const configuration = `${dealer}-${das ? 'das' : 'ndas'}-${surrender ? 'ls' : 'nols'}`;
       for (const row of rows) {
         for (let dealerIndex = 0; dealerIndex < 10; dealerIndex += 1) {
-          const actual =
-            matrices[configuration][row.section][row.key][dealerIndex];
+          const actual = firstAction(
+            matrices[configuration][row.section][row.key][dealerIndex],
+          );
           const oracleCode = oracleMatrices[dealer][row.oracleRow][dealerIndex];
           const expected = resolveOracleCode(oracleCode, das, surrender);
           if (actual !== expected) {

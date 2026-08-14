@@ -2,6 +2,7 @@ import {
   allStrategySituations,
   normalizeScenario,
   scenarioForSituation,
+  situationKey,
 } from './strategy';
 import type { DecisionScenario, HandKind, StrategySituation } from './types';
 
@@ -16,9 +17,6 @@ const situationsByKind: Record<HandKind, readonly StrategySituation[]> = {
 
 const randomIndex = (length: number, random: RandomSource): number =>
   Math.min(length - 1, Math.max(0, Math.floor(random() * length)));
-
-const situationKey = (situation: StrategySituation): string =>
-  `${situation.kind}:${situation.value}:${situation.dealer}`;
 
 export interface ScenarioSelector {
   next: (previous?: DecisionScenario) => DecisionScenario;

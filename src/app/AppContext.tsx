@@ -14,7 +14,7 @@ import {
   clearChartProgress,
   recordAttempt,
 } from '../domain/progress';
-import type { Attempt, TrainingProgress } from '../domain/progress';
+import type { Attempt } from '../domain/progress';
 import { createProgressRepository } from '../domain/persistence';
 import type { AppData, ProgressRepository } from '../domain/persistence';
 import type { TableRules } from '../domain/types';
@@ -23,6 +23,7 @@ import { rulesKey } from '../domain/strategy';
 interface TrainerContextValue {
   data: AppData;
   rulesId: string;
+  practiceRevision: number;
   persistenceWarning: string | null;
   lastPracticePath: string;
   setLastPracticePath: (path: string) => void;
@@ -66,6 +67,7 @@ export function TrainerProvider({ children }: { children: ReactNode }) {
   );
   const [lastPracticePath, setLastPracticePath] =
     useState('/practice/scenario');
+  const [practiceRevision, setPracticeRevision] = useState(0);
   const firstSave = useRef(true);
 
   useEffect(() => {
@@ -94,6 +96,7 @@ export function TrainerProvider({ children }: { children: ReactNode }) {
       ...current,
       settings: { ...current.settings, rules },
     }));
+    setPracticeRevision((revision) => revision + 1);
   }, []);
 
   const setReducedMotion = useCallback((reducedMotion: boolean) => {
@@ -115,12 +118,14 @@ export function TrainerProvider({ children }: { children: ReactNode }) {
 
   const clearProgress = useCallback(() => {
     setData((current) => ({ ...current, progress: clearAllProgress() }));
+    setPracticeRevision((revision) => revision + 1);
   }, []);
 
   const value = useMemo<TrainerContextValue>(
     () => ({
       data,
       rulesId: rulesKey(data.settings.rules),
+      practiceRevision,
       persistenceWarning,
       lastPracticePath,
       setLastPracticePath,
@@ -138,6 +143,7 @@ export function TrainerProvider({ children }: { children: ReactNode }) {
       data,
       lastPracticePath,
       persistenceWarning,
+      practiceRevision,
       setReducedMotion,
     ],
   );
@@ -152,8 +158,4 @@ export function useTrainer(): TrainerContextValue {
   if (!context)
     throw new Error('useTrainer must be used within TrainerProvider');
   return context;
-}
-
-export function progressForRules(progress: TrainingProgress, key: string) {
-  return progress.byRules[key];
 }

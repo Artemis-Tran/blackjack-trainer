@@ -82,4 +82,5 @@ official Pages artifact actions. Enable GitHub Pages with **GitHub Actions** as
 the source before the first deployment.
 
 Physical-device smoke checks for current iOS Safari and Android Chrome remain a
-manual release step.
+manual release step. Record CI, browser, accessibility, artifact, and live-site
+evidence in [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).

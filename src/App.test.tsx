@@ -1,6 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App';
 
@@ -9,6 +15,8 @@ describe('Blackjack Trainer', () => {
     window.localStorage.clear();
     window.location.hash = '#/practice/scenario';
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it('grades one Scenario Practice action and requires explicit continuation', async () => {
     const user = userEvent.setup();
@@ -21,6 +29,26 @@ describe('Blackjack Trainer', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(/Correct|Correction/);
     expect(screen.getByRole('button', { name: /Continue/ })).toBeEnabled();
+  });
+
+  it('counts rapid repeated input only once', async () => {
+    render(<App />);
+    const action = await screen.findByRole('button', { name: /^Hit\b/ });
+
+    fireEvent.click(action);
+    fireEvent.click(action);
+    await userEvent.click(
+      screen.getByRole('link', { name: 'Training Progress' }),
+    );
+
+    const scenarioPanel = screen
+      .getByRole('heading', { name: 'Scenario Practice' })
+      .closest('section')!;
+    expect(
+      within(scenarioPanel).getByRole('row', {
+        name: /Overall 1 (0|100)%/,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('navigates between both practice modes and Training Progress', async () => {
@@ -77,5 +105,31 @@ describe('Blackjack Trainer', () => {
     expect(
       screen.queryByRole('button', { name: /^Surrender\b/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('starts a fresh Scenario Run when unchanged Table Rules are applied', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /^Hit\b/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('Correct');
+    expect(
+      within(screen.getByRole('complementary', { name: 'Scenario progress' }))
+        .getByText('Streak')
+        .closest('div'),
+    ).toHaveTextContent('1');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Change Table Rules' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply Table Rules' }));
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('complementary', { name: 'Scenario progress' }))
+        .getByText('Streak')
+        .closest('div'),
+    ).toHaveTextContent('0');
   });
 });

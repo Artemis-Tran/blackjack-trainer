@@ -9,6 +9,14 @@ import type {
 } from './progress';
 import { playerActions } from './types';
 import type { CardRank, StrategySituation, TableRules } from './types';
+import {
+  allStrategySituations,
+  normalizeScenario,
+  resolveDecision,
+  rulesKey,
+  scenarioForSituation,
+  situationKey,
+} from './strategy';
 
 export const storageKey = 'blackjack-trainer:v1';
 
@@ -49,6 +57,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === 'boolean';
 
+const hasOnlyKeys = (
+  value: Record<string, unknown>,
+  keys: readonly string[],
+): boolean =>
+  Object.keys(value).length === keys.length &&
+  Object.keys(value).every((key) => keys.includes(key));
+
 const cardRanks: readonly CardRank[] = [
   'A',
   '2',
@@ -71,18 +86,31 @@ const dealerUpcards = cardRanks.filter(
 
 const isCount = (value: unknown): value is Count =>
   isRecord(value) &&
+  hasOnlyKeys(value, ['attempts', 'correct']) &&
   Number.isInteger(value.attempts) &&
   Number(value.attempts) >= 0 &&
   Number.isInteger(value.correct) &&
   Number(value.correct) >= 0 &&
   Number(value.correct) <= Number(value.attempts);
 
-const isModeProgress = (value: unknown): value is ModeProgress =>
-  isRecord(value) &&
-  isCount(value.overall) &&
-  isCount(value.hard) &&
-  isCount(value.soft) &&
-  isCount(value.pair);
+const isModeProgress = (value: unknown): value is ModeProgress => {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, ['overall', 'hard', 'soft', 'pair']) ||
+    !isCount(value.overall) ||
+    !isCount(value.hard) ||
+    !isCount(value.soft) ||
+    !isCount(value.pair)
+  ) {
+    return false;
+  }
+  return (
+    value.overall.attempts ===
+      value.hard.attempts + value.soft.attempts + value.pair.attempts &&
+    value.overall.correct ===
+      value.hard.correct + value.soft.correct + value.pair.correct
+  );
+};
 
 const isSituation = (value: unknown): value is StrategySituation => {
   if (!isRecord(value) || !dealerUpcards.includes(value.dealer as CardRank)) {
@@ -114,51 +142,137 @@ const isSituation = (value: unknown): value is StrategySituation => {
 const isAction = (value: unknown): boolean =>
   typeof value === 'string' && playerActions.includes(value as never);
 
-const isMistake = (value: unknown): value is RecentMistake =>
-  isRecord(value) &&
-  (value.mode === 'scenario' || value.mode === 'chart') &&
-  isSituation(value.situation) &&
-  Array.isArray(value.player) &&
-  value.player.length === 2 &&
-  value.player.every((rank) => cardRanks.includes(rank as CardRank)) &&
-  isAction(value.submitted) &&
-  Array.isArray(value.accepted) &&
-  value.accepted.length > 0 &&
-  value.accepted.every(isAction);
+const sameActions = (first: readonly unknown[], second: readonly unknown[]) =>
+  first.length === second.length &&
+  first.every((action, index) => action === second[index]);
+
+const sameSituation = (
+  first: StrategySituation,
+  second: StrategySituation,
+): boolean => situationKey(first) === situationKey(second);
+
+const isMistake = (
+  value: unknown,
+  rules: TableRules,
+): value is RecentMistake => {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, [
+      'mode',
+      'situation',
+      'player',
+      'submitted',
+      'accepted',
+    ]) ||
+    (value.mode !== 'scenario' && value.mode !== 'chart') ||
+    !isSituation(value.situation) ||
+    !Array.isArray(value.player) ||
+    value.player.length !== 2 ||
+    !value.player.every((rank) => cardRanks.includes(rank as CardRank)) ||
+    !isAction(value.submitted) ||
+    !Array.isArray(value.accepted) ||
+    value.accepted.length === 0 ||
+    !value.accepted.every(isAction)
+  ) {
+    return false;
+  }
+
+  try {
+    const scenario = {
+      player: value.player as unknown as readonly [CardRank, CardRank],
+      dealer: value.situation.dealer,
+    };
+    const decision = resolveDecision(scenario, rules);
+    return (
+      sameSituation(normalizeScenario(scenario), value.situation) &&
+      decision.legalActions.includes(value.submitted as never) &&
+      !decision.acceptedActions.includes(value.submitted as never) &&
+      sameActions(value.accepted, decision.acceptedActions)
+    );
+  } catch {
+    return false;
+  }
+};
 
 const isChartCell = (value: unknown): value is ChartCellProgress =>
-  isRecord(value) && isAction(value.submitted) && isBoolean(value.correct);
-
-const everyValue = (
-  value: Record<string, unknown>,
-  predicate: (item: unknown) => boolean,
-): boolean => Object.values(value).every(predicate);
-
-const isRulesProgress = (value: unknown): value is RulesProgress =>
   isRecord(value) &&
-  isRecord(value.modes) &&
-  isModeProgress(value.modes.scenario) &&
-  isModeProgress(value.modes.chart) &&
-  Array.isArray(value.recentMistakes) &&
-  value.recentMistakes.length <= 20 &&
-  value.recentMistakes.every(isMistake) &&
-  isRecord(value.chart) &&
-  everyValue(value.chart, isChartCell);
+  hasOnlyKeys(value, ['submitted', 'correct']) &&
+  isAction(value.submitted) &&
+  isBoolean(value.correct);
+
+const situationsByKey = new Map(
+  allStrategySituations.map((situation) => [
+    situationKey(situation),
+    situation,
+  ]),
+);
+
+const supportedRules = new Map<string, TableRules>();
+for (const dealerHitsSoft17 of [false, true]) {
+  for (const doubleAfterSplit of [false, true]) {
+    for (const lateSurrender of [false, true]) {
+      const rules = { dealerHitsSoft17, doubleAfterSplit, lateSurrender };
+      supportedRules.set(rulesKey(rules), rules);
+    }
+  }
+}
+
+const isRulesProgress = (
+  value: unknown,
+  rules: TableRules,
+): value is RulesProgress => {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, ['modes', 'recentMistakes', 'chart']) ||
+    !isRecord(value.modes) ||
+    !hasOnlyKeys(value.modes, ['scenario', 'chart']) ||
+    !isModeProgress(value.modes.scenario) ||
+    !isModeProgress(value.modes.chart) ||
+    !Array.isArray(value.recentMistakes) ||
+    value.recentMistakes.length > 20 ||
+    !value.recentMistakes.every((mistake) => isMistake(mistake, rules)) ||
+    !isRecord(value.chart)
+  ) {
+    return false;
+  }
+
+  return Object.entries(value.chart).every(([key, cell]) => {
+    if (!isChartCell(cell)) return false;
+    const situation = situationsByKey.get(key);
+    if (!situation) return false;
+    const decision = resolveDecision(scenarioForSituation(situation), rules);
+    return (
+      decision.legalActions.includes(cell.submitted) &&
+      cell.correct === decision.acceptedActions.includes(cell.submitted)
+    );
+  });
+};
 
 const isProgress = (value: unknown): value is TrainingProgress =>
   isRecord(value) &&
+  hasOnlyKeys(value, ['byRules']) &&
   isRecord(value.byRules) &&
-  everyValue(value.byRules, isRulesProgress);
+  Object.entries(value.byRules).every(([key, progress]) => {
+    const rules = supportedRules.get(key);
+    return rules !== undefined && isRulesProgress(progress, rules);
+  });
 
 const isRules = (value: unknown): value is TableRules =>
   isRecord(value) &&
+  hasOnlyKeys(value, [
+    'dealerHitsSoft17',
+    'doubleAfterSplit',
+    'lateSurrender',
+  ]) &&
   isBoolean(value.dealerHitsSoft17) &&
   isBoolean(value.doubleAfterSplit) &&
   isBoolean(value.lateSurrender);
 
 const isAppData = (value: unknown): value is AppData =>
   isRecord(value) &&
+  hasOnlyKeys(value, ['settings', 'progress']) &&
   isRecord(value.settings) &&
+  hasOnlyKeys(value.settings, ['rules', 'reducedMotion']) &&
   isRules(value.settings.rules) &&
   isBoolean(value.settings.reducedMotion) &&
   isProgress(value.progress);
@@ -193,19 +307,9 @@ export function createProgressRepository(
 ): ProgressRepository {
   return {
     load() {
+      let saved: string | null;
       try {
-        const saved = storage.getItem(storageKey);
-        if (saved === null) return { ok: true, data: createDefaultAppData() };
-        const parsed: unknown = JSON.parse(saved);
-        const data = migrateEnvelope(parsed);
-        if (!data) {
-          return {
-            ok: false,
-            data: createDefaultAppData(),
-            reason: 'invalid',
-          };
-        }
-        return { ok: true, data };
+        saved = storage.getItem(storageKey);
       } catch {
         return {
           ok: false,
@@ -213,6 +317,19 @@ export function createProgressRepository(
           reason: 'unavailable',
         };
       }
+      if (saved === null) return { ok: true, data: createDefaultAppData() };
+      try {
+        const parsed: unknown = JSON.parse(saved);
+        const data = migrateEnvelope(parsed);
+        if (data) return { ok: true, data };
+      } catch {
+        // Malformed JSON is handled as invalid saved data below.
+      }
+      return {
+        ok: false,
+        data: createDefaultAppData(),
+        reason: 'invalid',
+      };
     },
     save(data) {
       try {

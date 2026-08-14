@@ -8,8 +8,11 @@ import type {
   TableRules,
 } from './types';
 
-type MatrixCode = 'h' | 's' | 'd' | 'p' | 'r';
-type MatrixSection = Record<string, readonly MatrixCode[]>;
+export const situationKey = (situation: StrategySituation): string =>
+  `${situation.kind}:${situation.value}:${situation.dealer}`;
+
+type StrategyRule = readonly PlayerAction[];
+type MatrixSection = Record<string, readonly (readonly StrategyRule[])[]>;
 type StrategyMatrix = Record<
   string,
   { hard: MatrixSection; soft: MatrixSection; pair: MatrixSection }
@@ -28,14 +31,6 @@ const dealerUpcards: readonly DealerUpcard[] = [
   '10',
   'A',
 ];
-
-const codeToAction: Record<MatrixCode, PlayerAction> = {
-  h: 'hit',
-  s: 'stand',
-  d: 'double',
-  p: 'split',
-  r: 'surrender',
-};
 
 const cardValue = (rank: CardRank): number => {
   if (rank === 'A') return 1;
@@ -95,6 +90,23 @@ export interface ResolvedDecision {
   acceptedActions: PlayerAction[];
 }
 
+export function resolveAcceptedActions(
+  rules: readonly StrategyRule[],
+  legalActions: readonly PlayerAction[],
+): PlayerAction[] {
+  const resolved = rules.map((rule) =>
+    rule.find((action) => legalActions.includes(action)),
+  );
+  if (resolved.some((action) => action === undefined)) {
+    throw new Error('Strategy Rule has no legal Player Action');
+  }
+  const accepted = [...new Set(resolved as PlayerAction[])];
+  if (accepted.length === 0) {
+    throw new Error('Strategy data has no accepted Player Actions');
+  }
+  return accepted;
+}
+
 export function resolveDecision(
   scenario: DecisionScenario,
   rules: TableRules,
@@ -104,16 +116,13 @@ export function resolveDecision(
   const section = configuration?.[situation.kind];
   const row = section?.[String(situation.value)];
   const dealerIndex = dealerUpcards.indexOf(situation.dealer);
-  const code = row?.[dealerIndex];
-  if (!code) throw new Error('Strategy data is incomplete for this situation');
-
-  const accepted = codeToAction[code];
+  const strategyRules = row?.[dealerIndex];
+  if (!strategyRules)
+    throw new Error('Strategy data is incomplete for this situation');
   const legalActions = legalActionsFor(scenario, rules);
-  if (!legalActions.includes(accepted)) {
-    throw new Error('Strategy data resolved to an illegal Player Action');
-  }
+  const acceptedActions = resolveAcceptedActions(strategyRules, legalActions);
 
-  return { situation, legalActions, acceptedActions: [accepted] };
+  return { situation, legalActions, acceptedActions };
 }
 
 export const allDealerUpcards = dealerUpcards;

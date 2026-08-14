@@ -1,13 +1,35 @@
 import { describe, expect, it } from 'vitest';
 
+import matrixData from '../data/strategy-matrices.json';
 import {
   allStrategySituations,
+  normalizeScenario,
+  resolveAcceptedActions,
   resolveDecision,
   scenarioForSituation,
 } from './strategy';
 import type { TableRules } from './types';
 
 describe('resolveDecision', () => {
+  it('retains complete ordered Strategy Rules in generated data', () => {
+    expect(matrixData['h17-das-ls'].hard['11']?.[0]).toEqual([
+      ['double', 'hit'],
+    ]);
+    expect(matrixData['h17-das-ls'].pair['8']?.[7]).toEqual([
+      ['split', 'surrender', 'hit'],
+    ]);
+  });
+  it('resolves ordered fallbacks and deduplicates equivalent legal actions', () => {
+    expect(
+      resolveAcceptedActions(
+        [['surrender', 'hit'], ['hit'], ['stand']],
+        ['hit', 'stand'],
+      ),
+    ).toEqual(['hit', 'stand']);
+    expect(() => resolveAcceptedActions([['split']], ['hit', 'stand'])).toThrow(
+      'no legal Player Action',
+    );
+  });
   it('normalizes a concrete hand and returns the accepted legal action', () => {
     expect(
       resolveDecision(
@@ -23,6 +45,22 @@ describe('resolveDecision', () => {
       legalActions: ['hit', 'stand', 'double', 'surrender'],
       acceptedActions: ['surrender'],
     });
+  });
+
+  it('classifies pairs before totals and rejects terminal natural blackjack', () => {
+    expect(normalizeScenario({ player: ['10', '10'], dealer: 'K' })).toEqual({
+      kind: 'pair',
+      value: 10,
+      dealer: '10',
+    });
+    expect(normalizeScenario({ player: ['J', 'Q'], dealer: 'K' })).toEqual({
+      kind: 'hard',
+      value: 20,
+      dealer: '10',
+    });
+    expect(() =>
+      normalizeScenario({ player: ['A', 'K'], dealer: '2' }),
+    ).toThrow('not an actionable');
   });
 
   it('resolves every supported Strategy Situation for all eight Table Rules configurations', () => {

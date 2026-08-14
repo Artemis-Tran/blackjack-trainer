@@ -3,3 +3,5 @@ node_modules
 playwright-report
 test-results
 .scratch
+data/strategy/provenance.json
+src/data/strategy-matrices.json

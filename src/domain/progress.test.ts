@@ -44,6 +44,23 @@ describe('Training Progress', () => {
     });
   });
 
+  it('keeps exact Table Rules configurations separate', () => {
+    let progress = recordAttempt(createEmptyProgress(), attempt());
+    progress = recordAttempt(
+      progress,
+      attempt({ rulesKey: 'h17-ndas-nols', correct: true }),
+    );
+
+    expect(progress.byRules['s17-das-ls']?.modes.scenario.overall).toEqual({
+      attempts: 1,
+      correct: 0,
+    });
+    expect(progress.byRules['h17-ndas-nols']?.modes.scenario.overall).toEqual({
+      attempts: 1,
+      correct: 1,
+    });
+  });
+
   it('clears one chart independently and can clear all Training Progress', () => {
     const populated = recordAttempt(
       createEmptyProgress(),
@@ -56,5 +73,28 @@ describe('Training Progress', () => {
       chartCleared.byRules['s17-das-ls']?.modes.chart.overall.attempts,
     ).toBe(1);
     expect(clearAllProgress()).toEqual(createEmptyProgress());
+  });
+
+  it('keeps only the 20 newest mistakes and lets the latest chart result win', () => {
+    let progress = createEmptyProgress();
+    for (let index = 0; index < 25; index += 1) {
+      progress = recordAttempt(
+        progress,
+        attempt({ submitted: index === 24 ? 'stand' : 'hit' }),
+      );
+    }
+    progress = recordAttempt(progress, attempt({ mode: 'chart' }));
+    progress = recordAttempt(
+      progress,
+      attempt({ mode: 'chart', submitted: 'surrender', correct: true }),
+    );
+
+    const configuration = progress.byRules['s17-das-ls']!;
+    expect(configuration.recentMistakes).toHaveLength(20);
+    expect(configuration.recentMistakes[0]?.submitted).toBe('hit');
+    expect(configuration.chart['hard:16:10']).toEqual({
+      submitted: 'surrender',
+      correct: true,
+    });
   });
 });

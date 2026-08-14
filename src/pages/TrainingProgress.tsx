@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { useTrainer } from '../app/AppContext';
+import { createEmptyModeProgress } from '../domain/progress';
 import type { Count, ModeProgress } from '../domain/progress';
 import { actionDetails, rulesSummary, situationLabel } from '../ui/format';
 
@@ -9,12 +10,7 @@ const accuracy = (count: Count): string =>
     ? 'No data'
     : `${Math.round((count.correct / count.attempts) * 100)}%`;
 
-const emptyMode: ModeProgress = {
-  overall: { attempts: 0, correct: 0 },
-  hard: { attempts: 0, correct: 0 },
-  soft: { attempts: 0, correct: 0 },
-  pair: { attempts: 0, correct: 0 },
-};
+const emptyMode = createEmptyModeProgress();
 
 function ProgressTable({
   title,

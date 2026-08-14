@@ -15,11 +15,15 @@
     "resplitAces": false,
     "splitAcesReceiveOneCard": true,
     "postSplitPolicy": "CDZ-",
-    "dimensions": ["S17/H17", "DAS/NDAS", "late surrender/no surrender"]
+    "dimensions": [
+      "S17/H17",
+      "DAS/NDAS",
+      "late surrender/no surrender"
+    ]
   },
   "normalization": {
     "script": "scripts/generate-strategy-data.mjs",
-    "policy": "Normalize solver output to total-dependent hard, soft, and pair rows; classify pairs before soft totals before hard totals; retain the preferred legal action for each configured matrix; apply reviewed oracle discrepancies recorded below.",
+    "policy": "Normalize solver output to total-dependent hard, soft, and pair rows; classify pairs before soft totals before hard totals; preserve each ordered strategy rule so legality is resolved at runtime; apply reviewed oracle discrepancies recorded below.",
     "tiePolicy": "No tied actions are declared without separately reviewed EV evidence."
   },
   "rawHashes": {
@@ -32,7 +36,7 @@
     "h17-ndas-ls": "3d45d4bfe4c426860edd967f394d62a9ad14a971b5472a37cbc612c84ab50ef9",
     "h17-ndas-nols": "6105f82d2542b26aa0341767d2b815d33337b09bd9bad81d64bd072bd524aab2"
   },
-  "normalizedHash": "c800f52c2737d0847b03097768e4f4bdb8a38163e29ea8eb06bc8548b38d355c",
+  "normalizedHash": "372cdd51cff9ed388a157bcf7ddd351282370329ab57145f72d5c016628470d7",
   "reviewedDiscrepancies": [
     {
       "configurations": [

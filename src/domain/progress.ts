@@ -4,6 +4,7 @@ import type {
   PlayerAction,
   StrategySituation,
 } from './types';
+import { situationKey } from './strategy';
 
 export type PracticeMode = 'scenario' | 'chart';
 
@@ -54,7 +55,7 @@ export interface TrainingProgress {
 
 const emptyCount = (): Count => ({ attempts: 0, correct: 0 });
 
-const emptyMode = (): ModeProgress => ({
+export const createEmptyModeProgress = (): ModeProgress => ({
   overall: emptyCount(),
   hard: emptyCount(),
   soft: emptyCount(),
@@ -62,15 +63,15 @@ const emptyMode = (): ModeProgress => ({
 });
 
 const emptyRules = (): RulesProgress => ({
-  modes: { scenario: emptyMode(), chart: emptyMode() },
+  modes: {
+    scenario: createEmptyModeProgress(),
+    chart: createEmptyModeProgress(),
+  },
   recentMistakes: [],
   chart: {},
 });
 
 export const createEmptyProgress = (): TrainingProgress => ({ byRules: {} });
-
-export const situationKey = (situation: StrategySituation): string =>
-  `${situation.kind}:${situation.value}:${situation.dealer}`;
 
 const increment = (count: Count, correct: boolean): Count => ({
   attempts: count.attempts + 1,

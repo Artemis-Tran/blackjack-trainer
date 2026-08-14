@@ -19,6 +19,14 @@ const configurations = [
 
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 
+const actionNames = {
+  h: 'hit',
+  s: 'stand',
+  d: 'double',
+  p: 'split',
+  r: 'surrender',
+};
+
 function parseActions(line) {
   const separator = line.indexOf('|');
   const tokens = line
@@ -28,7 +36,13 @@ function parseActions(line) {
   if (tokens.length !== 10) {
     throw new Error(`Expected ten dealer columns: ${line}`);
   }
-  return tokens.map((token) => token[0].toLowerCase());
+  return tokens.map((token) => [
+    [...token].map((code) => {
+      const action = actionNames[code.toLowerCase()];
+      if (!action) throw new Error(`Unknown strategy action: ${code}`);
+      return action;
+    }),
+  ]);
 }
 
 function parseMatrix(raw) {
@@ -60,7 +74,7 @@ function parseMatrix(raw) {
     }
   }
 
-  hard[20] = Array(10).fill('s');
+  hard[20] = Array.from({ length: 10 }, () => [['stand']]);
   if (Object.keys(hard).length !== 16)
     throw new Error('Hard matrix is incomplete');
   if (Object.keys(soft).length !== 8)
@@ -88,7 +102,7 @@ for (const configuration of configurations) {
 for (const configuration of configurations.filter((key) =>
   key.startsWith('s17'),
 )) {
-  matrices[configuration].hard['12'][2] = 's';
+  matrices[configuration].hard['12'][2] = [['stand']];
 }
 
 const normalized = `${JSON.stringify(matrices, null, 2)}\n`;
@@ -118,7 +132,7 @@ writeFileSync(
       normalization: {
         script: 'scripts/generate-strategy-data.mjs',
         policy:
-          'Normalize solver output to total-dependent hard, soft, and pair rows; classify pairs before soft totals before hard totals; retain the preferred legal action for each configured matrix; apply reviewed oracle discrepancies recorded below.',
+          'Normalize solver output to total-dependent hard, soft, and pair rows; classify pairs before soft totals before hard totals; preserve each ordered strategy rule so legality is resolved at runtime; apply reviewed oracle discrepancies recorded below.',
         tiePolicy:
           'No tied actions are declared without separately reviewed EV evidence.',
       },

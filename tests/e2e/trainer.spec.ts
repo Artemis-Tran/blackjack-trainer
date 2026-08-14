@@ -11,6 +11,19 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  page.on('requestfailed', (request) => {
+    if (request.url().includes('/blackjack-trainer/')) {
+      errors.push(`Request failed: ${request.url()}`);
+    }
+  });
+  page.on('response', (response) => {
+    if (
+      response.url().includes('/blackjack-trainer/') &&
+      response.status() >= 400
+    ) {
+      errors.push(`Response ${response.status()}: ${response.url()}`);
+    }
+  });
   await page.goto('/blackjack-trainer/#/practice/scenario');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -62,6 +75,84 @@ test('stages Table Rules and removes unavailable actions', async ({ page }) => {
   );
 });
 
+test('normalizes unknown routes and preserves browser history', async ({
+  page,
+}) => {
+  await page.goto('/blackjack-trainer/#/not-a-route');
+  await expect(
+    page.getByRole('heading', { name: 'Scenario Practice' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#\/practice\/scenario$/);
+
+  await page.getByRole('link', { name: 'Chart Practice' }).click();
+  await page.getByRole('link', { name: 'Training Progress' }).click();
+  await page.goBack();
+  await expect(
+    page.getByRole('heading', { name: 'Chart Practice' }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(
+    page.getByRole('heading', { name: 'Training Progress' }),
+  ).toBeVisible();
+});
+
+test('honors cancellation and confirmation for both clear operations', async ({
+  page,
+}) => {
+  await page.getByRole('link', { name: 'Chart Practice' }).click();
+  const cell = page.getByRole('button', {
+    name: 'Hard 16 against dealer 10, unanswered',
+  });
+  await cell.click();
+  await page.getByRole('button', { name: /^Surrender\b/ }).click();
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Clear chart' }).click();
+  await expect(
+    page.getByRole('button', {
+      name: 'Hard 16 against dealer 10, correct',
+    }),
+  ).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Clear chart' }).click();
+  await expect(cell).toBeVisible();
+
+  await page.getByRole('link', { name: 'Training Progress' }).click();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page
+    .getByRole('button', { name: 'Clear all Training Progress' })
+    .click();
+  await expect(
+    page.getByRole('row', { name: /Overall 1 100%/ }).first(),
+  ).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  await page
+    .getByRole('button', { name: 'Clear all Training Progress' })
+    .click();
+  await expect(
+    page.getByRole('row', { name: /Overall 0 No data/ }).first(),
+  ).toBeVisible();
+});
+
+test('persists reduced motion and recovers from malformed storage', async ({
+  page,
+}) => {
+  const reduceMotion = page.getByRole('checkbox', { name: 'Reduce motion' });
+  await reduceMotion.check();
+  await page.reload();
+  await expect(reduceMotion).toBeChecked();
+
+  await page.evaluate(() =>
+    localStorage.setItem('blackjack-trainer:v1', '{malformed'),
+  );
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText(
+    'Saved progress could not be read',
+  );
+});
+
 test('has no serious or critical automated accessibility violations', async ({
   page,
 }) => {
@@ -76,6 +167,27 @@ test('has no serious or critical automated accessibility violations', async ({
   const dialogResults = await new AxeBuilder({ page }).analyze();
   expect(
     dialogResults.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
+
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('link', { name: 'Chart Practice' }).click();
+  await page
+    .getByRole('button', { name: 'Hard 16 against dealer 10, unanswered' })
+    .click();
+  await page.getByRole('button', { name: /^Hit\b/ }).click();
+  const gradedChartResults = await new AxeBuilder({ page }).analyze();
+  expect(
+    gradedChartResults.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
+
+  await page.getByRole('link', { name: 'Training Progress' }).click();
+  const progressResults = await new AxeBuilder({ page }).analyze();
+  expect(
+    progressResults.violations.filter((violation) =>
       ['serious', 'critical'].includes(violation.impact ?? ''),
     ),
   ).toEqual([]);

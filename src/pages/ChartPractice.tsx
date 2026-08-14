@@ -4,7 +4,7 @@ import { useTrainer } from '../app/AppContext';
 import { ActionChoices } from '../components/ActionChoices';
 import { Feedback } from '../components/Feedback';
 import type { GradeResult } from '../components/Feedback';
-import { situationKey } from '../domain/progress';
+import { situationKey } from '../domain/strategy';
 import {
   allDealerUpcards,
   allStrategySituations,

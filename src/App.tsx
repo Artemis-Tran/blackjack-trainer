@@ -7,13 +7,13 @@ import { ScenarioPractice } from './pages/ScenarioPractice';
 import { TrainingProgress } from './pages/TrainingProgress';
 
 function ScenarioRoute() {
-  const { rulesId } = useTrainer();
-  return <ScenarioPractice key={rulesId} />;
+  const { rulesId, practiceRevision } = useTrainer();
+  return <ScenarioPractice key={`${rulesId}:${practiceRevision}`} />;
 }
 
 function ChartRoute() {
-  const { rulesId } = useTrainer();
-  return <ChartPractice key={rulesId} />;
+  const { rulesId, practiceRevision } = useTrainer();
+  return <ChartPractice key={`${rulesId}:${practiceRevision}`} />;
 }
 
 export function App() {
