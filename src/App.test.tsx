@@ -68,6 +68,30 @@ describe('Blackjack Trainer', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows S17 and H17 reference charts from current Table Rules', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('link', { name: 'Reference Chart' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Reference Chart' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('cell', {
+        name: 'Soft 18 against dealer 2: Stand',
+      }),
+    ).toHaveTextContent('S');
+
+    await user.click(screen.getByRole('radio', { name: 'H17' }));
+    expect(
+      screen.getByRole('cell', {
+        name: 'Soft 18 against dealer 2: Double, otherwise stand',
+      }),
+    ).toHaveTextContent('D/S');
+  });
+
   it('supports numeric action selection and Enter continuation', async () => {
     const user = userEvent.setup();
     render(<App />);

@@ -11,7 +11,7 @@ import type {
 export const situationKey = (situation: StrategySituation): string =>
   `${situation.kind}:${situation.value}:${situation.dealer}`;
 
-type StrategyRule = readonly PlayerAction[];
+export type StrategyRule = readonly PlayerAction[];
 type MatrixSection = Record<string, readonly (readonly StrategyRule[])[]>;
 type StrategyMatrix = Record<
   string,
@@ -107,11 +107,10 @@ export function resolveAcceptedActions(
   return accepted;
 }
 
-export function resolveDecision(
-  scenario: DecisionScenario,
+export function strategyRulesFor(
+  situation: StrategySituation,
   rules: TableRules,
-): ResolvedDecision {
-  const situation = normalizeScenario(scenario);
+): readonly StrategyRule[] {
   const configuration = matrices[rulesKey(rules)];
   const section = configuration?.[situation.kind];
   const row = section?.[String(situation.value)];
@@ -119,6 +118,15 @@ export function resolveDecision(
   const strategyRules = row?.[dealerIndex];
   if (!strategyRules)
     throw new Error('Strategy data is incomplete for this situation');
+  return strategyRules;
+}
+
+export function resolveDecision(
+  scenario: DecisionScenario,
+  rules: TableRules,
+): ResolvedDecision {
+  const situation = normalizeScenario(scenario);
+  const strategyRules = strategyRulesFor(situation, rules);
   const legalActions = legalActionsFor(scenario, rules);
   const acceptedActions = resolveAcceptedActions(strategyRules, legalActions);
 

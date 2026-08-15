@@ -102,6 +102,23 @@ test('normalizes unknown routes and preserves browser history', async ({
   ).toBeVisible();
 });
 
+test('switches between S17 and H17 reference charts', async ({ page }) => {
+  await page.getByRole('link', { name: 'Reference Chart' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Reference Chart' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Soft 18 against dealer 2: Stand' }),
+  ).toContainText('S');
+
+  await page.getByRole('radio', { name: 'H17' }).check();
+  await expect(
+    page.getByRole('cell', {
+      name: 'Soft 18 against dealer 2: Double, otherwise stand',
+    }),
+  ).toContainText('D/S');
+});
+
 test('honors cancellation and confirmation for both clear operations', async ({
   page,
 }) => {
@@ -168,6 +185,14 @@ test('persists reduced motion and recovers from malformed storage', async ({
   const warningResults = await new AxeBuilder({ page }).analyze();
   expect(
     warningResults.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
+
+  await page.getByRole('link', { name: 'Reference Chart' }).click();
+  const referenceResults = await new AxeBuilder({ page }).analyze();
+  expect(
+    referenceResults.violations.filter((violation) =>
       ['serious', 'critical'].includes(violation.impact ?? ''),
     ),
   ).toEqual([]);
@@ -268,5 +293,14 @@ test('keeps page content within the viewport', async ({ page }) => {
   }));
   expect(chartDimensions.document).toBeLessThanOrEqual(
     chartDimensions.viewport,
+  );
+
+  await page.getByRole('link', { name: 'Reference Chart' }).click();
+  const referenceDimensions = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  expect(referenceDimensions.document).toBeLessThanOrEqual(
+    referenceDimensions.viewport,
   );
 });

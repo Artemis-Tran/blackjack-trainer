@@ -7,6 +7,7 @@ import {
   resolveAcceptedActions,
   resolveDecision,
   scenarioForSituation,
+  strategyRulesFor,
 } from './strategy';
 import type { TableRules } from './types';
 
@@ -18,6 +19,23 @@ describe('resolveDecision', () => {
     expect(matrixData['h17-das-ls'].pair['8']?.[7]).toEqual([
       ['split', 'surrender', 'hit'],
     ]);
+  });
+
+  it('exposes ordered fallback rules for reference charts', () => {
+    const baseRules: TableRules = {
+      dealerHitsSoft17: false,
+      doubleAfterSplit: true,
+      lateSurrender: false,
+    };
+    const soft18 = { kind: 'soft', value: 18, dealer: '2' } as const;
+
+    expect(strategyRulesFor(soft18, baseRules)).toEqual([['stand']]);
+    expect(
+      strategyRulesFor(soft18, {
+        ...baseRules,
+        dealerHitsSoft17: true,
+      }),
+    ).toEqual([['double', 'stand']]);
   });
   it('resolves ordered fallbacks and deduplicates equivalent legal actions', () => {
     expect(

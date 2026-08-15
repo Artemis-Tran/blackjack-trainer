@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TrainerProvider, useTrainer } from './app/AppContext';
 import { AppLayout } from './components/AppLayout';
 import { ChartPractice } from './pages/ChartPractice';
+import { ReferenceChart } from './pages/ReferenceChart';
 import { ScenarioPractice } from './pages/ScenarioPractice';
 import { TrainingProgress } from './pages/TrainingProgress';
 
@@ -24,6 +25,7 @@ export function App() {
           <Route element={<AppLayout />}>
             <Route path="/practice/scenario" element={<ScenarioRoute />} />
             <Route path="/practice/chart" element={<ChartRoute />} />
+            <Route path="/reference" element={<ReferenceChart />} />
             <Route path="/progress" element={<TrainingProgress />} />
             <Route
               path="*"

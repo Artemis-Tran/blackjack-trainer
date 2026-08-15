@@ -49,6 +49,7 @@ export function AppLayout() {
           >
             Practice
           </NavLink>
+          <NavLink to="/reference">Reference Chart</NavLink>
           <NavLink to="/progress">Training Progress</NavLink>
         </nav>
         <div className="header-tools">
