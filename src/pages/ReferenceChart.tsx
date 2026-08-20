@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTrainer } from '../app/AppContext';
-import {
-  allDealerUpcards,
-  allStrategySituations,
-  strategyRulesFor,
-} from '../domain/strategy';
+import { ChartHead } from '../components/ChartHead';
+import { allStrategySituations, strategyRulesFor } from '../domain/strategy';
 import type { StrategyRule } from '../domain/strategy';
 import type {
   HandKind,
@@ -100,23 +97,16 @@ function StrategyTable({
         tabIndex={0}
       >
         <table className="strategy-chart reference-chart">
-          <thead>
-            <tr>
-              <th scope="col">Player hand</th>
-              {allDealerUpcards.map((dealer) => (
-                <th scope="col" key={dealer}>
-                  {dealer}
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <ChartHead />
           <tbody>
             {rows.map((row) => {
               const first = row[0];
               if (!first) return null;
               return (
                 <tr key={`${first.kind}:${first.value}`}>
-                  <th scope="row">{situationLabel(first)}</th>
+                  <th className="hand-header" scope="row">
+                    {situationLabel(first)}
+                  </th>
                   {row.map((situation) => {
                     const strategyRules = strategyRulesFor(situation, rules);
                     const action = strategyRules[0]?.[0];
@@ -264,23 +254,16 @@ export function ReferenceChart() {
             tabIndex={0}
           >
             <table className="strategy-chart reference-chart surrender-chart">
-              <thead>
-                <tr>
-                  <th scope="col">Player hand</th>
-                  {allDealerUpcards.map((dealer) => (
-                    <th scope="col" key={dealer}>
-                      {dealer}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+              <ChartHead />
               <tbody>
                 {surrenderRows.map((row) => {
                   const first = row[0];
                   if (!first) return null;
                   return (
                     <tr key={`${first.kind}:${first.value}`}>
-                      <th scope="row">{situationLabel(first)}</th>
+                      <th className="hand-header" scope="row">
+                        {situationLabel(first)}
+                      </th>
                       {row.map((situation) => {
                         const surrender =
                           strategyRulesFor(

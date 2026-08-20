@@ -567,10 +567,17 @@ h2 {
   font-size: 0.69rem;
 }
 
-.strategy-chart th:first-child {
+.strategy-chart .chart-corner,
+.strategy-chart .hand-header {
   width: 132px;
   padding: 0.55rem;
   text-align: left;
+}
+
+.strategy-chart .dealer-group {
+  padding: 0.35rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .chart-cell {
@@ -736,7 +743,8 @@ h2 {
   min-width: 760px;
 }
 
-.reference-chart th:first-child {
+.reference-chart .chart-corner,
+.reference-chart .hand-header {
   width: 142px;
 }
 

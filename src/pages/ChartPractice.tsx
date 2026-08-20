@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTrainer } from '../app/AppContext';
 import { ActionChoices } from '../components/ActionChoices';
+import { ChartHead } from '../components/ChartHead';
 import { Feedback } from '../components/Feedback';
 import type { GradeResult } from '../components/Feedback';
 import { situationKey } from '../domain/strategy';
 import {
-  allDealerUpcards,
   allStrategySituations,
   resolveDecision,
   scenarioForSituation,
@@ -130,23 +130,16 @@ export function ChartPractice() {
         tabIndex={0}
       >
         <table className="strategy-chart">
-          <thead>
-            <tr>
-              <th scope="col">Player hand</th>
-              {allDealerUpcards.map((dealer) => (
-                <th scope="col" key={dealer}>
-                  {dealer}
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <ChartHead />
           <tbody>
             {rows.map((row) => {
               const first = row[0];
               if (!first) return null;
               return (
                 <tr key={`${first.kind}:${first.value}`}>
-                  <th scope="row">{situationLabel(first)}</th>
+                  <th className="hand-header" scope="row">
+                    {situationLabel(first)}
+                  </th>
                   {row.map((situation) => {
                     const key = situationKey(situation);
                     const cell = chartProgress[key];
