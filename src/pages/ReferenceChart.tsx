@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTrainer } from '../app/AppContext';
 import { ChartHead } from '../components/ChartHead';
-import { allStrategySituations, strategyRulesFor } from '../domain/strategy';
+import { strategyRulesFor } from '../domain/strategy';
 import type { StrategyRule } from '../domain/strategy';
 import type {
   HandKind,
@@ -10,6 +10,7 @@ import type {
   StrategySituation,
   TableRules,
 } from '../domain/types';
+import { chartRowsFor } from '../ui/chartRows';
 import { actionDetails, rulesSummary, situationLabel } from '../ui/format';
 
 const actionCodes: Record<PlayerAction, string> = {
@@ -26,9 +27,9 @@ const sectionDetails: readonly {
   description: string;
 }[] = [
   {
-    kind: 'pair',
-    title: 'Pair Splitting',
-    description: 'Pair decisions against each dealer upcard',
+    kind: 'hard',
+    title: 'Hard Totals',
+    description: 'Hands without an ace counted as 11',
   },
   {
     kind: 'soft',
@@ -36,24 +37,11 @@ const sectionDetails: readonly {
     description: 'Hands containing an ace counted as 11',
   },
   {
-    kind: 'hard',
-    title: 'Hard Totals',
-    description: 'Hands without an ace counted as 11',
+    kind: 'pair',
+    title: 'Pair Splitting',
+    description: 'Pair decisions against each dealer upcard',
   },
 ];
-
-const rowsFor = (kind: HandKind): readonly StrategySituation[][] => {
-  const situations = allStrategySituations.filter(
-    (situation) => situation.kind === kind,
-  );
-  const rows = Array.from({ length: situations.length / 10 }, (_, index) =>
-    situations.slice(index * 10, index * 10 + 10),
-  );
-  if (kind === 'pair') {
-    return [...rows.slice(0, 1), ...rows.slice(1).reverse()];
-  }
-  return rows.reverse();
-};
 
 const phraseRule = (rule: StrategyRule): string =>
   rule
@@ -149,8 +137,8 @@ export function ReferenceChart() {
   );
   const surrenderRows = useMemo(
     () =>
-      rowsFor('hard')
-        .concat(rowsFor('pair'))
+      chartRowsFor('hard')
+        .concat(chartRowsFor('pair'))
         .filter((row) =>
           row.some(
             (situation) =>
@@ -233,7 +221,7 @@ export function ReferenceChart() {
           key={section.kind}
           title={section.title}
           description={section.description}
-          rows={rowsFor(section.kind)}
+          rows={chartRowsFor(section.kind)}
           rules={mainChartRules}
         />
       ))}

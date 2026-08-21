@@ -6,18 +6,11 @@ import { ChartHead } from '../components/ChartHead';
 import { Feedback } from '../components/Feedback';
 import type { GradeResult } from '../components/Feedback';
 import { situationKey } from '../domain/strategy';
-import {
-  allStrategySituations,
-  resolveDecision,
-  scenarioForSituation,
-} from '../domain/strategy';
+import { resolveDecision, scenarioForSituation } from '../domain/strategy';
 import type { PlayerAction, StrategySituation } from '../domain/types';
+import { allChartRows, allChartSituations } from '../ui/chartRows';
 import { actionDetails, rulesSummary, situationLabel } from '../ui/format';
 import { usePracticeShortcuts } from '../ui/usePracticeShortcuts';
-
-const rows = Array.from({ length: 34 }, (_, index) =>
-  allStrategySituations.slice(index * 10, index * 10 + 10),
-);
 
 export function ChartPractice() {
   const { data, rulesId, addAttempt, clearChart } = useTrainer();
@@ -63,12 +56,12 @@ export function ChartPractice() {
 
   const nextUnanswered = useCallback(() => {
     if (!selected) return;
-    const current = allStrategySituations.findIndex(
+    const current = allChartSituations.findIndex(
       (situation) => situationKey(situation) === situationKey(selected),
     );
     const ordered = [
-      ...allStrategySituations.slice(current + 1),
-      ...allStrategySituations.slice(0, current + 1),
+      ...allChartSituations.slice(current + 1),
+      ...allChartSituations.slice(0, current + 1),
     ];
     const next = ordered.find(
       (situation) => !chartProgress[situationKey(situation)],
@@ -132,7 +125,7 @@ export function ChartPractice() {
         <table className="strategy-chart">
           <ChartHead />
           <tbody>
-            {rows.map((row) => {
+            {allChartRows.map((row) => {
               const first = row[0];
               if (!first) return null;
               return (
